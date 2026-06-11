@@ -78,8 +78,8 @@ export default function UploadPage({ onResult }) {
       )}
 
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-bold text-gray-900">IMDB AI Auto-Fill Pro</h1>
-        <p className="text-gray-500">Upload or photograph a product → AI fills all 13 IMDB fields instantly</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">IMDB AI Auto-Fill Pro</h1>
+        <p className="text-sm sm:text-base text-gray-500">Upload or photograph a product → AI fills all 13 IMDB fields instantly</p>
       </div>
 
       {/* Mode tabs */}
@@ -88,11 +88,13 @@ export default function UploadPage({ onResult }) {
           <button
             key={id}
             onClick={() => switchMode(id)}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-1 sm:gap-2 py-3 text-xs sm:text-sm font-medium transition-colors ${
               mode === id ? "bg-blue-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
             }`}
           >
-            <Icon size={15} /> {label}
+            <Icon size={15} />
+            <span className="hidden xs:inline sm:inline">{label}</span>
+            <span className="xs:hidden sm:hidden">{label.split(" ")[0]}</span>
           </button>
         ))}
       </div>
@@ -118,12 +120,12 @@ export default function UploadPage({ onResult }) {
       {mode !== "camera" && (
         <div
           {...getRootProps()}
-          className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
+          className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center cursor-pointer transition-colors ${
             isDragActive ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
           }`}
         >
           <input {...getInputProps()} />
-          <Upload size={40} className="mx-auto mb-3 text-gray-400" />
+          <Upload size={32} className="mx-auto mb-3 text-gray-400 sm:w-10 sm:h-10" />
           {isDragActive ? (
             <p className="text-blue-600 font-medium">Drop here…</p>
           ) : (
@@ -149,7 +151,7 @@ export default function UploadPage({ onResult }) {
 
       {/* Previews */}
       {files.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {files.map((f, i) => (
             <div key={i} className="relative rounded-xl overflow-hidden border border-gray-200 aspect-square bg-gray-100 shadow-sm">
               <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover" />

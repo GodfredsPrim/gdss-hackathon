@@ -86,7 +86,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard icon={<Database size={20} />} label="Total Records" value={metrics?.total_records ?? "—"} color="blue" />
         <KpiCard icon={<CheckCircle size={20} />} label="Approved" value={metrics?.approved ?? "—"} color="green" />
         <KpiCard icon={<TrendingUp size={20} />} label="Avg Confidence" value={metrics ? `${metrics.avg_confidence}%` : "—"} color="purple" />
@@ -164,11 +164,11 @@ export default function DashboardPage() {
 
         {batchMsg && <p className="text-sm text-blue-700 bg-blue-50 rounded-lg p-2">{batchMsg}</p>}
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3">
           <button
             onClick={handleStartBatch}
             disabled={batchRunning}
-            className="btn-primary flex items-center gap-2"
+            className="btn-primary flex items-center justify-center gap-2 w-full sm:w-auto"
           >
             {batchRunning ? (
               <><svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> Running…</>
@@ -176,18 +176,18 @@ export default function DashboardPage() {
               <><Play size={16} /> Run Batch (45 Products)</>
             )}
           </button>
-          <button onClick={() => handleExportBatch("xlsx")} className="btn-secondary flex items-center gap-2">
-            <Download size={16} /> Export predictions.xlsx
+          <button onClick={() => handleExportBatch("xlsx")} className="btn-secondary flex items-center justify-center gap-2 w-full sm:w-auto">
+            <Download size={16} /> <span className="hidden sm:inline">Export </span>predictions.xlsx
           </button>
-          <button onClick={() => handleExportBatch("csv")} className="btn-secondary flex items-center gap-2">
-            <Download size={16} /> Export predictions.csv
+          <button onClick={() => handleExportBatch("csv")} className="btn-secondary flex items-center justify-center gap-2 w-full sm:w-auto">
+            <Download size={16} /> <span className="hidden sm:inline">Export </span>predictions.csv
           </button>
         </div>
       </div>
 
       {/* Confidence tiers */}
       {metrics && (
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <div className="card text-center space-y-1 border-l-4 border-green-500">
             <div className="text-2xl font-bold text-green-600">{metrics.high_confidence}</div>
             <div className="text-xs text-gray-500">High Confidence ≥90%</div>
@@ -230,14 +230,14 @@ export default function DashboardPage() {
         {score && (
           <div className="space-y-4">
             {/* Overall score */}
-            <div className="flex items-center gap-4 bg-gray-50 rounded-xl p-4">
-              <div className="text-center">
+            <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 bg-gray-50 rounded-xl p-4">
+              <div className="text-center shrink-0">
                 <div className={`text-4xl font-bold ${score.overall_score >= 80 ? "text-green-600" : score.overall_score >= 60 ? "text-yellow-600" : "text-red-600"}`}>
                   {score.overall_score}%
                 </div>
                 <div className="text-xs text-gray-500">Overall Score</div>
               </div>
-              <div className="flex-1 h-4 bg-gray-200 rounded-full overflow-hidden">
+              <div className="flex-1 w-full h-4 bg-gray-200 rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-700"
                   style={{
@@ -246,7 +246,7 @@ export default function DashboardPage() {
                   }}
                 />
               </div>
-              <div className="text-right text-xs text-gray-500">
+              <div className="text-center sm:text-right text-xs text-gray-500 shrink-0">
                 <div>{score.matched} matched</div>
                 <div>{score.unmatched} unmatched</div>
               </div>
@@ -261,7 +261,7 @@ export default function DashboardPage() {
                     .sort(([,a],[,b]) => b - a)
                     .map(([field, val]) => (
                       <div key={field} className="flex items-center gap-2 text-xs">
-                        <span className="w-36 shrink-0 text-gray-600 font-medium">{field}</span>
+                        <span className="w-24 sm:w-36 shrink-0 text-gray-600 font-medium truncate">{field}</span>
                         <div className="flex-1 h-4 bg-gray-100 rounded-full overflow-hidden">
                           <div
                             className="h-full rounded-full transition-all"
@@ -329,11 +329,11 @@ function KpiCard({ icon, label, value, color }) {
     orange: "bg-orange-50 text-orange-600",
   };
   return (
-    <div className="card flex items-center gap-4">
-      <div className={`p-3 rounded-lg ${colors[color]}`}>{icon}</div>
-      <div>
-        <div className="text-2xl font-bold text-gray-900">{value}</div>
-        <div className="text-xs text-gray-500">{label}</div>
+    <div className="card flex items-center gap-3">
+      <div className={`p-2 sm:p-3 rounded-lg shrink-0 ${colors[color]}`}>{icon}</div>
+      <div className="min-w-0">
+        <div className="text-xl sm:text-2xl font-bold text-gray-900 leading-tight">{value}</div>
+        <div className="text-xs text-gray-500 leading-tight">{label}</div>
       </div>
     </div>
   );

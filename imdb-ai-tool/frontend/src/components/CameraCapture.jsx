@@ -77,7 +77,7 @@ export default function CameraCapture({ onCapture, onClose, captureCount = 0, ma
 
         {/* Viewfinder overlay */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-72 h-72 border-2 border-white/60 rounded-2xl relative">
+          <div className="w-64 h-64 sm:w-72 sm:h-72 border-2 border-white/60 rounded-2xl relative">
             {/* Corner accents */}
             {[["top-0 left-0", "border-t-4 border-l-4 rounded-tl-xl"],
               ["top-0 right-0", "border-t-4 border-r-4 rounded-tr-xl"],
@@ -128,7 +128,7 @@ export default function CameraCapture({ onCapture, onClose, captureCount = 0, ma
       </div>
 
       {/* Controls bar */}
-      <div className="bg-black py-6 flex items-center justify-around px-10">
+      <div className="bg-black py-5 sm:py-6 flex items-center justify-around px-6 sm:px-10">
         <button
           onClick={flipCamera}
           className="text-white flex flex-col items-center gap-1 opacity-80 hover:opacity-100"
@@ -153,7 +153,7 @@ export default function CameraCapture({ onCapture, onClose, captureCount = 0, ma
           disabled={captureCount === 0}
           className="text-white flex flex-col items-center gap-1 disabled:opacity-30 hover:opacity-100"
         >
-          <div className="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center">
+          <div className="w-11 h-11 rounded-full border-2 border-white flex items-center justify-center">
             <X size={18} />
           </div>
           <span className="text-xs">{captureCount > 0 ? `Done (${captureCount})` : "Cancel"}</span>

@@ -63,21 +63,24 @@ export default function CatalogPage() {
             onClick={load}
             className="btn-secondary flex items-center gap-2 text-sm py-2"
           >
-            <RefreshCw size={14} /> Refresh
+            <RefreshCw size={14} />
+            <span className="hidden sm:inline">Refresh</span>
           </button>
           <button
             onClick={() => handleExport("csv")}
             disabled={exporting}
             className="btn-secondary flex items-center gap-2 text-sm py-2"
           >
-            <Download size={14} /> Export CSV
+            <Download size={14} />
+            <span className="hidden sm:inline">Export </span>CSV
           </button>
           <button
             onClick={() => handleExport("xlsx")}
             disabled={exporting}
             className="btn-primary flex items-center gap-2 text-sm py-2"
           >
-            <Download size={14} /> Export Excel
+            <Download size={14} />
+            <span className="hidden sm:inline">Export </span>Excel
           </button>
         </div>
       </div>
@@ -135,7 +138,7 @@ export default function CatalogPage() {
                         <button
                           onClick={() => setStatus(p.id, "approved")}
                           title="Approve"
-                          className="p-1.5 rounded text-green-600 hover:bg-green-50"
+                          className="p-2 rounded text-green-600 hover:bg-green-50"
                         >
                           <Check size={15} />
                         </button>
@@ -143,7 +146,7 @@ export default function CatalogPage() {
                       <button
                         onClick={() => remove(p.id)}
                         title="Delete"
-                        className="p-1.5 rounded text-red-500 hover:bg-red-50"
+                        className="p-2 rounded text-red-500 hover:bg-red-50"
                       >
                         <Trash2 size={15} />
                       </button>

@@ -24,7 +24,7 @@ export default function DuplicateAlert({ report }) {
       {topMatch && (
         <div className="bg-white rounded-lg border border-yellow-200 p-3 text-xs space-y-1">
           <div className="font-semibold text-gray-700 mb-1">Best match ({topMatch.similarity}% similar):</div>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-1">
             <span className="text-gray-500">Item:</span>
             <span className="font-medium">{topMatch.item_name || "—"}</span>
             <span className="text-gray-500">Brand:</span>
@@ -38,7 +38,7 @@ export default function DuplicateAlert({ report }) {
           <div className="pt-2 border-t border-gray-100 space-y-1">
             {Object.entries(topMatch.field_scores || {}).map(([field, score]) => (
               <div key={field} className="flex items-center gap-2">
-                <span className="text-gray-400 w-24">{field}</span>
+                <span className="text-gray-400 w-20 sm:w-24 shrink-0 truncate">{field}</span>
                 <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full"

@@ -49,33 +49,37 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-blue-600 text-white rounded-lg p-1.5">
-              <Database size={20} />
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="bg-blue-600 text-white rounded-lg p-1.5 shrink-0">
+              <Database size={18} />
             </div>
-            <div>
-              <span className="font-bold text-gray-900 text-lg">IMDB AI Auto-Fill Pro</span>
-              <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-800">GDSS 2026</span>
+            <div className="min-w-0">
+              <span className="font-bold text-gray-900 text-sm sm:text-lg leading-tight block truncate">
+                <span className="hidden sm:inline">IMDB AI Auto-Fill Pro</span>
+                <span className="sm:hidden">IMDB AI</span>
+              </span>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-blue-100 text-blue-800">GDSS 2026</span>
             </div>
           </div>
-          <nav className="flex gap-1">
+          <nav className="flex gap-0.5 sm:gap-1 shrink-0">
             {NAV.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 onClick={() => { setTab(id); if (id === "upload") resetFlow(); }}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
                   tab === id ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
-                <Icon size={15} /> {label}
+                <Icon size={15} />
+                <span className="hidden xs:inline sm:inline">{label}</span>
               </button>
             ))}
           </nav>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8 pb-16">
+      <main className="max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-8 pb-16">
         {tab === "upload" && (
           <>
             <div className="flex items-center gap-1.5 text-sm text-gray-400 mb-6">

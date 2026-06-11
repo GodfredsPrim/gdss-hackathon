@@ -112,31 +112,31 @@ export default function ReviewPage({ extraction, onSaved, onReset }) {
       )}
 
       {/* Action buttons */}
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
         <button
           onClick={() => handleSave("approved")}
           disabled={saving}
-          className="btn-success flex items-center gap-2"
+          className="btn-success flex items-center justify-center gap-2 col-span-2 sm:col-span-1"
         >
           <Check size={16} /> Approve & Save
         </button>
         <button
           onClick={() => handleSave("rejected")}
           disabled={saving}
-          className="btn-danger flex items-center gap-2"
+          className="btn-danger flex items-center justify-center gap-2"
         >
           <X size={16} /> Reject
         </button>
         <button
           onClick={() => handleSave("pending")}
           disabled={saving}
-          className="btn-secondary flex items-center gap-2"
+          className="btn-secondary flex items-center justify-center gap-2"
         >
           <Save size={16} /> Save as Pending
         </button>
         <button
           onClick={() => onSaved(null)}
-          className="btn-secondary flex items-center gap-2 ml-auto"
+          className="btn-secondary flex items-center justify-center gap-2 sm:ml-auto"
         >
           <Download size={16} /> Go to Export
         </button>

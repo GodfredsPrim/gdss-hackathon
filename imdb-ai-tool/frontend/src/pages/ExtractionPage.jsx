@@ -42,7 +42,7 @@ export default function ExtractionPage({ result, files, onNext, onReset }) {
               key={i}
               src={URL.createObjectURL(f)}
               alt={`Product view ${i + 1}`}
-              className="w-full rounded-xl border border-gray-200 object-cover max-h-52"
+              className="w-full rounded-xl border border-gray-200 object-cover max-h-40 sm:max-h-52"
             />
           ))}
           <div className="card flex justify-center">
@@ -65,9 +65,9 @@ export default function ExtractionPage({ result, files, onNext, onReset }) {
               const value = extraction?.[key] || "";
               const conf = fieldConf[key] ?? 50;
               return (
-                <div key={key} className="flex items-start gap-3 py-1.5 border-b border-gray-50 last:border-0">
-                  <div className="w-36 shrink-0">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</span>
+                <div key={key} className="flex items-start gap-2 sm:gap-3 py-1.5 border-b border-gray-50 last:border-0">
+                  <div className="w-24 sm:w-36 shrink-0">
+                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide leading-tight">{label}</span>
                   </div>
                   <div className="flex-1 min-w-0">
                     {value ? (
