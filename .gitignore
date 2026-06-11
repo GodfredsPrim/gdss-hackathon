@@ -35,3 +35,13 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Claude internal memory
+.claude/
+
+# Office temp files
+~$*
+
+# Root-level data duplicates (already bundled in backend/data/)
+product images/
+product images-*.zip
