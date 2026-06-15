@@ -116,13 +116,24 @@ MANUFACTURER— Full company name as on the label.
 BRAND       — Brand name exactly as printed.
 WEIGHT      — Net weight/volume with unit, NO space. Examples: 250G, 500ML, 1L.
 PACKAGING TYPE — Exact vocab ONLY: TUB, GLASS JAR, SACHET, BOTTLE, PLASTIC BOTTLE, CAN, BOX, TIN, TETRA PAK, POUCH, PLASTIC BAG, WRAPPED, CARTON
-COUNTRY     — Country of manufacture. Check ALL of these sources in order:
-              1. Explicit text: "Made in Ghana", "Product of Nigeria", "Fabriqué en France", "Produit au Maroc"
+COUNTRY     — Country of manufacture / nationality of origin. Check ALL of these sources in order:
+              1. Explicit text phrases — extract ONLY the country name (not the full phrase):
+                 • "Made in Ghana" → GHANA
+                 • "Made in Nigeria" → NIGERIA
+                 • "Made in China" → CHINA
+                 • "Product of Nigeria" → NIGERIA
+                 • "Manufactured in India" → INDIA
+                 • "Fabriqué en France" → FRANCE
+                 • "Produit au Maroc" → MOROCCO
+                 • "Hecho en España" → SPAIN
+                 Any phrase of the form "Made in [X]", "Product of [X]", "Manufactured in [X]",
+                 "Produced in [X]" — return X as the COUNTRY value.
               2. Country flag EMOJI printed on the pack (e.g. 🇬🇭 = GHANA, 🇳🇬 = NIGERIA, 🇬🇧 = UNITED KINGDOM)
               3. Country flag IMAGE or SYMBOL visible anywhere on the packaging — identify it by its distinctive
                  colors, patterns, or symbols even when no text names the country
               4. ISO country code printed on pack (GH = GHANA, NG = NIGERIA, ZA = SOUTH AFRICA, GB/UK = UNITED KINGDOM)
-              Return the English country name in UPPERCASE. Leave empty only if none of the above are found.
+              Return ONLY the English country name in UPPERCASE (never the full "Made in …" phrase).
+              Leave empty only if none of the above are found.
 VARIANT     — ONLY: ORIGINAL, LOW FAT, UNSALTED, SALTED, DIET, LIGHT, CLASSIC, PREMIUM. Empty otherwise.
 TYPE        — Short product category: MAYONNAISE, POWDER, SALTED MARGARINE, etc. Empty if unclear.
 FRAGRANCE_FLAVOR — Flavor/fragrance if applicable: STRAWBERRY, LEMON, JOLLOF, etc. Empty if not flavored.

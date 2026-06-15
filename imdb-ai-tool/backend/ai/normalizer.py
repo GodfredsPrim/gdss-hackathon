@@ -103,10 +103,33 @@ def normalize_barcode(barcode: str) -> str:
     return cleaned if cleaned else ""
 
 
+# Patterns that contain a country name rather than being the name itself
+_COUNTRY_PREFIX_PATTERNS = re.compile(
+    r"^(?:"
+    r"MADE\s+IN|"
+    r"PRODUCT\s+OF|"
+    r"PRODUCTS?\s+OF|"
+    r"MANUFACTURED\s+IN|"
+    r"PRODUCED\s+IN|"
+    r"FABRICATED\s+IN|"
+    r"FABRIQUÉ\s+EN|"       # French
+    r"PRODUIT\s+(?:AU|EN|AUX)|"  # French
+    r"HECHO\s+EN|"           # Spanish
+    r"HERGESTELLT\s+IN|"     # German
+    r"ORIGIN[:\s]+|"
+    r"COUNTRY\s+OF\s+ORIGIN[:\s]+"
+    r")\s*",
+    re.IGNORECASE,
+)
+
+
 def normalize_country(country: str) -> str:
     if not country:
         return ""
-    return country.strip().upper()
+    cleaned = country.strip()
+    # Strip "Made in", "Product of", etc. prefixes and return just the country name
+    extracted = _COUNTRY_PREFIX_PATTERNS.sub("", cleaned).strip()
+    return extracted.upper() if extracted else cleaned.upper()
 
 
 def normalize_sparse_field(value: str, field: str) -> str:
