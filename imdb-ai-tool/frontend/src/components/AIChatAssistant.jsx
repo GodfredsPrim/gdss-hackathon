@@ -56,23 +56,22 @@ export default function AIChatAssistant({ currentTab, metrics, currentProduct })
   return (
     <div
       style={{
-        position: "fixed", bottom: 24, right: 24, zIndex: 50,
+        position: "fixed", bottom: 16, right: 16, zIndex: 50,
         display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 12,
       }}
     >
       {/* Chat panel */}
       {open && (
         <div
-          className="slide-up"
+          className="slide-up chat-panel"
           style={{
-            width: 340, borderRadius: 18, overflow: "hidden",
+            borderRadius: 18, overflow: "hidden",
             display: "flex", flexDirection: "column",
             background: "rgba(10,13,28,0.97)",
             border: "1px solid rgba(99,102,241,0.32)",
             backdropFilter: "blur(22px)",
             WebkitBackdropFilter: "blur(22px)",
             boxShadow: "0 0 60px rgba(99,102,241,0.22), 0 20px 60px rgba(0,0,0,0.65)",
-            height: 440,
           }}
         >
           {/* Header */}

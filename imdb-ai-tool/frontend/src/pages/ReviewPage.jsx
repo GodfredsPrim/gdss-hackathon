@@ -90,7 +90,7 @@ export default function ReviewPage({ extraction, onSaved, onReset }) {
         >
           13 IMDB Fields — Edit as needed
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+        <div className="grid-form">
           {FIELDS.map(({ key, label, wide }) => (
             <div key={key} style={wide ? { gridColumn: "1 / -1" } : {}}>
               <label

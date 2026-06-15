@@ -197,4 +197,41 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
   .slide-up { animation: slide-up 0.22s ease-out forwards; }
+
+  /* ── Responsive grids ── */
+  .grid-extraction { display: grid; grid-template-columns: 1fr 2fr; gap: 1.25rem; }
+  .grid-charts     { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-tiers      { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid-form       { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  @media (max-width: 640px) {
+    .grid-extraction { grid-template-columns: 1fr; }
+    .grid-charts     { grid-template-columns: 1fr; }
+    .grid-tiers      { grid-template-columns: 1fr; }
+    .grid-form       { grid-template-columns: 1fr; }
+  }
+
+  /* ── Chat panel: full-width on tiny screens ── */
+  .chat-panel {
+    width: 340px;
+    height: 440px;
+  }
+  @media (max-width: 420px) {
+    .chat-panel {
+      width: calc(100vw - 32px);
+      height: 380px;
+    }
+  }
+
+  /* ── Logo / nav responsive ── */
+  @media (max-width: 480px) {
+    .hidden-xs  { display: none !important; }
+    .show-xs    { display: inline !important; }
+    .nav-label  { display: none !important; }
+  }
+
+  /* ── Step breadcrumb: hide text labels on tiny screens ── */
+  @media (max-width: 360px) {
+    .step-label { display: none !important; }
+  }
 }

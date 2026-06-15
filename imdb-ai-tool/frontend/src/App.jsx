@@ -120,8 +120,7 @@ export default function App() {
                   onMouseLeave={e => { if (!active) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#94a3b8"; } }}
                 >
                   <Icon size={15} />
-                  <span style={{ display: "none" }} className="sm-label">{label}</span>
-                  <span>{label}</span>
+                  <span className="nav-label">{label}</span>
                 </button>
               );
             })}
@@ -130,19 +129,19 @@ export default function App() {
       </header>
 
       {/* ── Main ── */}
-      <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "2rem 1rem 6rem" }}>
+      <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "1.5rem 0.75rem 6rem" }}>
         {tab === "upload" && (
           <>
             {/* Step breadcrumb */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "2rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: "1.5rem", flexWrap: "wrap" }}>
               {["Upload", "Extraction", "Review"].map((s, i) => (
-                <span key={s} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span key={s} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
                     <span
                       style={{
                         width: 22, height: 22, borderRadius: "50%",
                         display: "flex", alignItems: "center", justifyContent: "center",
-                        fontSize: "0.65rem", fontWeight: 700,
+                        fontSize: "0.65rem", fontWeight: 700, flexShrink: 0,
                         background: i < stepIndex ? "linear-gradient(135deg,#6366f1,#8b5cf6)"
                           : i === stepIndex ? "linear-gradient(135deg,#6366f1,#8b5cf6)"
                           : "rgba(255,255,255,0.07)",
@@ -154,6 +153,7 @@ export default function App() {
                       {i < stepIndex ? "✓" : i + 1}
                     </span>
                     <span
+                      className="step-label"
                       style={{
                         fontSize: "0.8rem", fontWeight: i <= stepIndex ? 600 : 400,
                         color: i <= stepIndex ? "#a5b4fc" : "#334155",

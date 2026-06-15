@@ -103,7 +103,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem", marginBottom: "1.5rem" }}>
+      <div className="grid-charts" style={{ marginBottom: "1.5rem" }}>
         <div className="card">
           <p style={{ fontSize: "0.8rem", fontWeight: 700, color: "#94a3b8", marginBottom: 16 }}>Confidence Distribution</p>
           {metrics?.confidence_distribution?.length ? (
@@ -154,7 +154,7 @@ export default function DashboardPage() {
 
       {/* Confidence tiers */}
       {metrics && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: "1.5rem" }}>
+        <div className="grid-tiers" style={{ marginBottom: "1.5rem" }}>
           <TierCard value={metrics.high_confidence} label="High Confidence ≥90%" color="#10b981" glow="rgba(16,185,129,0.2)" />
           <TierCard value={metrics.medium_confidence} label="Medium 70–89%" color="#f59e0b" glow="rgba(245,158,11,0.2)" />
           <TierCard value={metrics.low_confidence} label="Low Confidence <70%" color="#f43f5e" glow="rgba(244,63,94,0.2)" />

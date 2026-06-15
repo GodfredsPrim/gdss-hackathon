@@ -87,7 +87,7 @@ export default function UploadPage({ onResult }) {
         </div>
         <h1
           className="gradient-text"
-          style={{ fontSize: "1.9rem", fontWeight: 800, marginBottom: 8, lineHeight: 1.2 }}
+          style={{ fontSize: "clamp(1.4rem, 5vw, 1.9rem)", fontWeight: 800, marginBottom: 8, lineHeight: 1.2 }}
         >
           IMDB AI Auto-Fill Pro
         </h1>

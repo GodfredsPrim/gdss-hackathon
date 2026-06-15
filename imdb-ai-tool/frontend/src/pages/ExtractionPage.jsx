@@ -30,14 +30,14 @@ export default function ExtractionPage({ result, files, onNext, onReset }) {
   return (
     <div style={{ maxWidth: 900, margin: "0 auto" }}>
       {/* Title row */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
-        <h2 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#f1f5f9" }}>Extraction Results</h2>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem", flexWrap: "wrap", gap: 10 }}>
+        <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#f1f5f9" }}>Extraction Results</h2>
         <button onClick={onReset} className="btn-secondary" style={{ gap: 6, fontSize: "0.82rem" }}>
           <RefreshCw size={13} /> New Upload
         </button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "1.25rem" }}>
+      <div className="grid-extraction">
         {/* Left: images + gauge */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           {files?.map((f, i) => (
@@ -85,7 +85,7 @@ export default function ExtractionPage({ result, files, onNext, onReset }) {
                     padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,0.04)",
                   }}
                 >
-                  <div style={{ width: 120, flexShrink: 0 }}>
+                  <div style={{ width: 100, flexShrink: 0 }}>
                     <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                       {label}
                     </span>

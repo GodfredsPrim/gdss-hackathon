@@ -83,6 +83,9 @@ STEP 1 — OCR TRANSCRIBE (concise)
   Read the KEY on-pack text only: the printed tag/label at the bottom, brand name,
   product name, weight marking, barcode digits, manufacturer name, country-of-origin,
   and any explicit promo/flavor/addon wording.
+  ALSO scan for: country flag emojis (🇬🇭 🇳🇬 🇬🇧 etc.) or flag IMAGES/GRAPHICS on the
+  packaging — describe them as "[FLAG: COUNTRY_NAME]" in the ocr_text so they are
+  available for the COUNTRY field in STEP 2.
   Skip decorative copy and repeated marketing phrases.
   Write these as a single compact string into "ocr_text".
 
@@ -113,13 +116,51 @@ MANUFACTURER— Full company name as on the label.
 BRAND       — Brand name exactly as printed.
 WEIGHT      — Net weight/volume with unit, NO space. Examples: 250G, 500ML, 1L.
 PACKAGING TYPE — Exact vocab ONLY: TUB, GLASS JAR, SACHET, BOTTLE, PLASTIC BOTTLE, CAN, BOX, TIN, TETRA PAK, POUCH, PLASTIC BAG, WRAPPED, CARTON
-COUNTRY     — Country of manufacture ONLY if clearly printed. Leave empty if not stated.
+COUNTRY     — Country of manufacture. Check ALL of these sources in order:
+              1. Explicit text: "Made in Ghana", "Product of Nigeria", "Fabriqué en France", "Produit au Maroc"
+              2. Country flag EMOJI printed on the pack (e.g. 🇬🇭 = GHANA, 🇳🇬 = NIGERIA, 🇬🇧 = UNITED KINGDOM)
+              3. Country flag IMAGE or SYMBOL visible anywhere on the packaging — identify it by its distinctive
+                 colors, patterns, or symbols even when no text names the country
+              4. ISO country code printed on pack (GH = GHANA, NG = NIGERIA, ZA = SOUTH AFRICA, GB/UK = UNITED KINGDOM)
+              Return the English country name in UPPERCASE. Leave empty only if none of the above are found.
 VARIANT     — ONLY: ORIGINAL, LOW FAT, UNSALTED, SALTED, DIET, LIGHT, CLASSIC, PREMIUM. Empty otherwise.
 TYPE        — Short product category: MAYONNAISE, POWDER, SALTED MARGARINE, etc. Empty if unclear.
 FRAGRANCE_FLAVOR — Flavor/fragrance if applicable: STRAWBERRY, LEMON, JOLLOF, etc. Empty if not flavored.
 PROMOTION   — ONLY if explicit promo text on-pack (e.g. "BUY NOW GHS33"). Empty otherwise.
 ADDONS      — ONLY for bundle content text (e.g. "25+5 FREE ENVELOPE"). Empty otherwise.
 TAGLINE     — Short marketing tagline if on pack. Empty if none.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FLAG & SYMBOL REFERENCE (for COUNTRY field)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+West African / common African flags:
+  Black star on gold·red·green tricolor            → GHANA
+  Green·white·green vertical stripes               → NIGERIA
+  Orange·white·green (reversed Irish order)        → IVORY COAST
+  Green·yellow·red with green star                 → SENEGAL
+  Red·yellow·green vertical                        → GUINEA / MALI (check star)
+  Green·white·blue horizontal                      → SIERRA LEONE
+  Red·green with yellow star (top-left)            → BURKINA FASO
+  Multicolor Y-shape                               → SOUTH AFRICA
+  Red·yellow·green with Ashanti gold elements      → GHANA (alternate design)
+
+International / imported product flags:
+  Union Jack (red+blue+white crosses)              → UNITED KINGDOM
+  Stars and Stripes (red+white stripes, blue canton)→ UNITED STATES
+  Blue·white·red vertical tricolor                 → FRANCE
+  Black·red·gold horizontal bands                  → GERMANY
+  Red·white·blue horizontal bands                  → NETHERLANDS
+  Red background with yellow stars                 → CHINA
+  Orange·white·green with blue Ashoka wheel        → INDIA
+  Green with yellow diamond + blue globe           → BRAZIL
+  Red·white stripes with blue canton + crescent    → MALAYSIA
+  Green with white crescent and star               → PAKISTAN / SAUDI ARABIA
+  Green·white·red vertical (Italian order)         → ITALY
+  Red·yellow·red horizontal (wider yellow)         → SPAIN
+  Red with white crescent and star                 → TURKEY
+  Green·white·black + red vertical stripe          → UAE
+  Red·white horizontal                             → INDONESIA / POLAND (check context)
+  Red·white·blue diagonal                          → THAILAND (5 stripes)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 STRICT RULES
