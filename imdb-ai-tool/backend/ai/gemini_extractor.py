@@ -1,6 +1,7 @@
 import json
 import re
 import os
+import asyncio
 import warnings
 from PIL import Image
 import io
@@ -9,118 +10,155 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 import google.generativeai as genai
 
 # ---------------------------------------------------------------------------
-# Prompt — few-shot GT examples + strict sparse-field rules
+# Shared GenerationConfig — JSON mode + low-temp ceiling cap for speed
+# ---------------------------------------------------------------------------
+GEN_CONFIG = genai.types.GenerationConfig(
+    temperature=0.1,       # deterministic → faster convergence on fixed schema
+    top_p=0.9,
+    max_output_tokens=1536,                 # hard ceiling; prevents runaway output
+    response_mime_type="application/json",  # skip markdown wrapper = less output
+)
+
+# ---------------------------------------------------------------------------
+# Quota / retry
+# ---------------------------------------------------------------------------
+
+class QuotaExceededError(Exception):
+    """Raised when all retry attempts fail due to Gemini rate-limiting."""
+    pass
+
+
+async def _generate_with_retry(model, parts, max_retries: int = 4):
+    """
+    Async call to model.generate_content_async() with exponential-backoff
+    retries on quota / rate-limit errors (429 / ResourceExhausted).
+    Non-quota errors are re-raised immediately.
+    Raises QuotaExceededError after max_retries.
+    """
+    delay = 3  # seconds before first retry
+    for attempt in range(max_retries + 1):
+        try:
+            # generate_content_async frees the event loop during the HTTP call,
+            # which allows batch requests to overlap (vs blocking generate_content)
+            return await model.generate_content_async(parts, generation_config=GEN_CONFIG)
+        except Exception as exc:
+            msg = str(exc).lower()
+            is_quota = (
+                "resourceexhausted" in type(exc).__name__.lower()
+                or "429" in str(exc)
+                or "quota" in msg
+                or "rate limit" in msg
+                or "exceeded your current quota" in msg
+                or "too many requests" in msg
+            )
+            if not is_quota:
+                raise  # non-quota error – propagate immediately
+
+            if attempt < max_retries:
+                wait = delay
+                if hasattr(exc, "retry_delay") and exc.retry_delay:
+                    try:
+                        wait = exc.retry_delay.total_seconds()
+                    except Exception:
+                        pass
+                await asyncio.sleep(wait)
+                delay = min(delay * 2, 60)   # cap at 60 s
+            else:
+                raise QuotaExceededError(
+                    "Gemini free-tier quota reached — resets ~midnight Pacific. "
+                    "Switch to GEMINI_MODEL=gemini-2.5-flash-lite in your .env "
+                    "(1,000 req/day free vs 250), or enable billing in Google AI Studio."
+                ) from exc
+
+
+# ---------------------------------------------------------------------------
+# Prompt — concise OCR transcription + field extraction + self-verify (single call)
 # ---------------------------------------------------------------------------
 EXTRACTION_PROMPT = """You are a retail master-data specialist building an IMDB (Item Master Database) for a West African retail chain.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3-STEP PROCESS (all in this single response)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1 — OCR TRANSCRIBE (concise)
+  Read the KEY on-pack text only: the printed tag/label at the bottom, brand name,
+  product name, weight marking, barcode digits, manufacturer name, country-of-origin,
+  and any explicit promo/flavor/addon wording.
+  Skip decorative copy and repeated marketing phrases.
+  Write these as a single compact string into "ocr_text".
+
+STEP 2 — EXTRACT
+  Using the OCR text from STEP 1, fill the 13 IMDB fields by the rules below.
+
+STEP 3 — SELF-VERIFY & CORRECT
+  Compare every extracted field value against "ocr_text".
+  • If the value IS supported by the OCR text → keep it.
+  • If the value CONTRADICTS or is NOT FOUND in the OCR text → correct it and
+    record the correction in the "corrections" array.
+  • Lower the field's confidence score if the OCR text is ambiguous.
+  "corrections" must be an EMPTY ARRAY [] if nothing was changed.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 CRITICAL: IMAGE TAG RULE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Every product image has a PRINTED TAG at the BOTTOM of the image containing the full descriptive product name.
-READ THIS TAG FIRST — it is your PRIMARY source for ITEM_NAME and many other fields.
-Transcribe it as accurately as possible, including any abbreviations the tag uses.
+Every product image has a PRINTED TAG at the BOTTOM of the image containing
+the full descriptive product name.  READ THIS TAG FIRST — it is the PRIMARY
+source for ITEM_NAME and many other fields.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 FIELD-BY-FIELD RULES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-ITEM_NAME   — Read the bottom image tag. Transcribe exactly, uppercase. Contains brand + flavor/type + weight + packaging + manufacturer abbreviation.
-BARCODE     — Numeric digits ONLY, no spaces, no dashes. Read the barcode number carefully.
-MANUFACTURER— Full company name as on the label. Always try to fill this.
-BRAND       — Brand name exactly as printed. Always try to fill this.
-WEIGHT      — Net weight/volume with unit, NO space between number and unit. Examples: 250G, 500ML, 1L, 2.2KG, 1.8G, 909ML
-PACKAGING TYPE — Exact vocabulary ONLY: TUB, GLASS JAR, SACHET, BOTTLE, PLASTIC BOTTLE, CAN, BOX, TIN, TETRA PAK, POUCH, PLASTIC BAG, WRAPPED, CARTON
-COUNTRY     — Country of manufacture ONLY if clearly printed. Leave empty if not explicitly stated. DO NOT guess.
-VARIANT     — ONLY fill if the label explicitly says: ORIGINAL, LOW FAT, UNSALTED, SALTED, DIET, LIGHT, CLASSIC, PREMIUM. Leave empty otherwise.
-TYPE        — Short product category: MAYONNAISE, POWDER, SALTED MARGARINE, TOMATO MIX, BAR, BLACK TEA, BUTTER, 3 IN 1. Leave empty if unclear.
-FRAGRANCE_FLAVOR — Flavor/fragrance/variety if applicable: STRAWBERRY, LEMON, JOLLOF, COLA, MALT, ROSE. Leave empty if not a flavored product.
-PROMOTION   — ONLY fill if explicit promotional text is on-pack (e.g. "BUY NOW GHS33", "50% OFF", "PROMO"). Leave empty otherwise — most products have NO promotion.
-ADDONS      — ONLY fill for bundle content text like "25+5 FREE ENVELOPE", "1PCS 2G", "SPOON INCLUDED". Leave empty otherwise.
-TAGLINE     — Short marketing tagline if on pack (e.g. "LOW FAT SPREAD FOR BREAD", "SUPPORTS ENERGY RELEASE", "PREMIUM"). Leave empty if none.
+ITEM_NAME   — Read the bottom image tag. Transcribe exactly, uppercase.
+BARCODE     — Numeric digits ONLY, no spaces, no dashes.
+MANUFACTURER— Full company name as on the label.
+BRAND       — Brand name exactly as printed.
+WEIGHT      — Net weight/volume with unit, NO space. Examples: 250G, 500ML, 1L.
+PACKAGING TYPE — Exact vocab ONLY: TUB, GLASS JAR, SACHET, BOTTLE, PLASTIC BOTTLE, CAN, BOX, TIN, TETRA PAK, POUCH, PLASTIC BAG, WRAPPED, CARTON
+COUNTRY     — Country of manufacture ONLY if clearly printed. Leave empty if not stated.
+VARIANT     — ONLY: ORIGINAL, LOW FAT, UNSALTED, SALTED, DIET, LIGHT, CLASSIC, PREMIUM. Empty otherwise.
+TYPE        — Short product category: MAYONNAISE, POWDER, SALTED MARGARINE, etc. Empty if unclear.
+FRAGRANCE_FLAVOR — Flavor/fragrance if applicable: STRAWBERRY, LEMON, JOLLOF, etc. Empty if not flavored.
+PROMOTION   — ONLY if explicit promo text on-pack (e.g. "BUY NOW GHS33"). Empty otherwise.
+ADDONS      — ONLY for bundle content text (e.g. "25+5 FREE ENVELOPE"). Empty otherwise.
+TAGLINE     — Short marketing tagline if on pack. Empty if none.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 STRICT RULES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 - Return empty string "" when not clearly visible — NEVER guess
-- COUNTRY, VARIANT, PROMOTION, ADDONS are empty in most products — be very conservative
+- COUNTRY, VARIANT, PROMOTION, ADDONS are empty in most products
 - ITEM_NAME, BRAND, MANUFACTURER, WEIGHT, PACKAGING TYPE must always be attempted
 - All text values UPPERCASE
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 FEW-SHOT EXAMPLES (actual ground truth)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Example 1 — Margarine:
+Example 1 — Margarine (no corrections):
 {
+  "ocr_text": "BLUE BAND 250G PLASTIC TUB SPREAD FOR BREAD MARAGARINE SALTED UPFIELD GHANA MANUFACTURING LIMITED 6034000482027 250g Made in Ghana",
   "ITEM_NAME": "BLUE BAND 250G PLASTIC TUB SPREAD FOR BREAD MARAGARINE SALTED UPFIELD GHANA MANUFACTURING LIMITED",
   "BARCODE": "6034000482027",
-  "MANUFACTURER": "UPFIELD",
+  "MANUFACTURER": "UPFIELD GHANA MANUFACTURING LIMITED",
   "BRAND": "BLUE BAND",
   "WEIGHT": "250G",
   "PACKAGING TYPE": "TUB",
   "COUNTRY": "GHANA",
-  "VARIANT": "ORIGINAL",
+  "VARIANT": "SALTED",
   "TYPE": "SALTED MARGARINE",
   "FRAGRANCE_FLAVOR": "",
   "PROMOTION": "",
   "ADDONS": "",
-  "TAGLINE": "LOW FAT SPREAD FOR BREAD"
+  "TAGLINE": "SPREAD FOR BREAD",
+  "confidence_score": 92,
+  "field_confidence": {"ITEM_NAME":92,"BARCODE":95,"MANUFACTURER":88,"BRAND":97,"WEIGHT":98,"PACKAGING TYPE":95,"COUNTRY":90,"VARIANT":70,"TYPE":90,"FRAGRANCE_FLAVOR":99,"PROMOTION":99,"ADDONS":99,"TAGLINE":85},
+  "corrections": []
 }
 
-Example 2 — Mayonnaise with flavor:
+Example 2 — Barcode OCR mismatch (correction applied):
 {
-  "ITEM_NAME": "BAMA MAYONNAISE WITH A DASH OF LEMON 909ML GLASS JAR GB FOODS",
-  "BARCODE": "8410300363439",
-  "MANUFACTURER": "GB FOODS",
-  "BRAND": "BAMA",
-  "WEIGHT": "909ML",
-  "PACKAGING TYPE": "GLASS JAR",
-  "COUNTRY": "",
-  "VARIANT": "",
-  "TYPE": "MAYONNAISE",
-  "FRAGRANCE_FLAVOR": "LEMON",
-  "PROMOTION": "",
-  "ADDONS": "",
-  "TAGLINE": ""
-}
-
-Example 3 — Teabag with addon bundle:
-{
-  "ITEM_NAME": "GOLDEN VICTORIA SPICY GINGER 25+5 FREE ENVELOPE TEABAGS 60G BOX CARDBOARD JAYAF",
-  "BARCODE": "",
-  "MANUFACTURER": "MADHU JAYANTI INTERNATIONAL PVT LTD",
-  "BRAND": "GOLDEN VICTORIA",
-  "WEIGHT": "2G",
-  "PACKAGING TYPE": "BOX",
-  "COUNTRY": "",
-  "VARIANT": "",
-  "TYPE": "",
-  "FRAGRANCE_FLAVOR": "SPICY GINGER",
-  "PROMOTION": "",
-  "ADDONS": "5 FREE ENVELOPE",
-  "TAGLINE": ""
-}
-
-Example 4 — Drink with flavour, no promotion:
-{
-  "ITEM_NAME": "JOJONAVI STRAWBERRY JUICE DRINK 330ML CAN NAT VET PHAT FOOD CO. LIMITED VIETNAM",
-  "BARCODE": "8936085525966",
-  "MANUFACTURER": "NAM VIET PHAT FOOD CO. LIMITED",
-  "BRAND": "JOJONAVI",
-  "WEIGHT": "330ML",
-  "PACKAGING TYPE": "CAN",
-  "COUNTRY": "VIETNAM",
-  "VARIANT": "",
-  "TYPE": "",
-  "FRAGRANCE_FLAVOR": "STRAWBERRY",
-  "PROMOTION": "",
-  "ADDONS": "",
-  "TAGLINE": ""
-}
-
-Example 5 — Seasoning sachet:
-{
+  "ocr_text": "MAGGI JOLLOF SEASONING PWDR 8G SACHET NESTLE NIGERIA LTD 6151100033369 Made in Nigeria",
   "ITEM_NAME": "MAGGI JOLLOF SEASONING PWDR 8G SACHET NESTLE NIGERIA LTD",
   "BARCODE": "6151100033369",
-  "MANUFACTURER": "NESTLE",
+  "MANUFACTURER": "NESTLE NIGERIA LTD",
   "BRAND": "MAGGI",
   "WEIGHT": "8G",
   "PACKAGING TYPE": "SACHET",
@@ -130,13 +168,19 @@ Example 5 — Seasoning sachet:
   "FRAGRANCE_FLAVOR": "JOLLOF",
   "PROMOTION": "",
   "ADDONS": "",
-  "TAGLINE": ""
+  "TAGLINE": "",
+  "confidence_score": 91,
+  "field_confidence": {"ITEM_NAME":91,"BARCODE":94,"MANUFACTURER":87,"BRAND":98,"WEIGHT":97,"PACKAGING TYPE":96,"COUNTRY":91,"VARIANT":70,"TYPE":88,"FRAGRANCE_FLAVOR":89,"PROMOTION":99,"ADDONS":99,"TAGLINE":70},
+  "corrections": [
+    {"field": "BARCODE", "from": "6151100033360", "to": "6151100033369", "reason": "OCR text clearly shows last digit as 9, not 0"}
+  ]
 }
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Now analyze the product image(s) and return ONLY valid JSON — no markdown, no explanation:
+Now execute STEP 1 → STEP 2 → STEP 3 and return ONLY valid JSON — no markdown, no explanation:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 {
+  "ocr_text": "<key on-pack text from STEP 1>",
   "ITEM_NAME": "",
   "BARCODE": "",
   "MANUFACTURER": "",
@@ -155,7 +199,8 @@ Now analyze the product image(s) and return ONLY valid JSON — no markdown, no 
     "ITEM_NAME": 90, "BARCODE": 85, "MANUFACTURER": 70, "BRAND": 95,
     "WEIGHT": 80, "PACKAGING TYPE": 90, "COUNTRY": 60, "VARIANT": 50,
     "TYPE": 88, "FRAGRANCE_FLAVOR": 40, "PROMOTION": 30, "ADDONS": 20, "TAGLINE": 65
-  }
+  },
+  "corrections": []
 }"""
 
 REQUIRED_FIELDS = [
@@ -164,13 +209,17 @@ REQUIRED_FIELDS = [
     "FRAGRANCE_FLAVOR", "PROMOTION", "ADDONS", "TAGLINE",
 ]
 
+# Image max dimension — env-tunable, default 1024 px (fast + legible for labels)
+_IMAGE_MAX = int(os.getenv("GEMINI_IMAGE_MAX", "1024"))
+
 
 def configure_gemini():
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise ValueError("GEMINI_API_KEY environment variable not set")
     genai.configure(api_key=api_key)
-    return genai.GenerativeModel("gemini-2.5-flash")
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    return genai.GenerativeModel(model_name)
 
 
 def _preprocess_image(image_bytes: bytes) -> Image.Image:
@@ -184,18 +233,20 @@ def _preprocess_image(image_bytes: bytes) -> Image.Image:
         image = bg
     elif image.mode != "RGB":
         image = image.convert("RGB")
-    image.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+    # Env-tunable max dimension: smaller = faster image tokens + upload time
+    image.thumbnail((_IMAGE_MAX, _IMAGE_MAX), Image.Resampling.LANCZOS)
     return image
 
 
 def extract_json_from_response(text: str) -> dict:
+    """Parse JSON from response; handles bare JSON or markdown-fenced blocks."""
     text = text.strip()
     m = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text)
     if m:
         text = m.group(1).strip()
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end != -1:
-        text = text[start : end + 1]
+        text = text[start: end + 1]
     return json.loads(text)
 
 
@@ -207,6 +258,9 @@ def _fill_defaults(result: dict) -> dict:
     result.setdefault("field_confidence", {f: 50 for f in REQUIRED_FIELDS})
     for f in REQUIRED_FIELDS:
         result["field_confidence"].setdefault(f, 50)
+    # self-verify fields
+    result.setdefault("ocr_text", "")
+    result.setdefault("corrections", [])
     # always strip non-digits from barcode
     if result.get("BARCODE"):
         result["BARCODE"] = re.sub(r"\D", "", str(result["BARCODE"]))
@@ -217,7 +271,7 @@ async def extract_from_image(image_bytes: bytes) -> dict:
     from ai.normalizer import normalize_all
     model = configure_gemini()
     image = _preprocess_image(image_bytes)
-    response = model.generate_content([EXTRACTION_PROMPT, image])
+    response = await _generate_with_retry(model, [EXTRACTION_PROMPT, image])
     result = extract_json_from_response(response.text)
     result = _fill_defaults(result)
     result = normalize_all(result)
@@ -241,7 +295,7 @@ async def extract_from_multiple_images(images_data: list[tuple[bytes, str]]) -> 
     for image_bytes, _ in images_data:
         parts.append(_preprocess_image(image_bytes))
 
-    response = model.generate_content(parts)
+    response = await _generate_with_retry(model, parts)
     result = extract_json_from_response(response.text)
     result = _fill_defaults(result)
     result = normalize_all(result)

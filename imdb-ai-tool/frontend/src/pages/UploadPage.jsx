@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { Upload, Image, Layers, X, ArrowRight, Camera } from "lucide-react";
+import { Upload, Image, Layers, X, ArrowRight, Camera, Sparkles } from "lucide-react";
 import { extractSingle, extractMulti } from "../services/api";
 import CameraCapture from "../components/CameraCapture";
 
@@ -17,14 +17,14 @@ export default function UploadPage({ onResult }) {
   const [error, setError] = useState(null);
   const [showCamera, setShowCamera] = useState(false);
 
-  const onDrop = useCallback((accepted) => {
-    if (mode === "single") {
-      setFiles(accepted.slice(0, 1));
-    } else {
-      setFiles((prev) => [...prev, ...accepted].slice(0, 6));
-    }
-    setError(null);
-  }, [mode]);
+  const onDrop = useCallback(
+    (accepted) => {
+      if (mode === "single") setFiles(accepted.slice(0, 1));
+      else setFiles((prev) => [...prev, ...accepted].slice(0, 6));
+      setError(null);
+    },
+    [mode]
+  );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -42,7 +42,6 @@ export default function UploadPage({ onResult }) {
 
   const handleCameraCapture = (file) => {
     setFiles((prev) => [...prev, file].slice(0, 6));
-    // camera stays open for more captures; user closes manually
   };
 
   const removeFile = (idx) => setFiles((f) => f.filter((_, i) => i !== idx));
@@ -53,11 +52,8 @@ export default function UploadPage({ onResult }) {
     setError(null);
     try {
       let res;
-      if (mode === "multi" && files.length > 1) {
-        res = await extractMulti(files);
-      } else {
-        res = await extractSingle(files[0]);
-      }
+      if (mode === "multi" && files.length > 1) res = await extractMulti(files);
+      else res = await extractSingle(files[0]);
       onResult(res.data, files);
     } catch (e) {
       setError(e?.response?.data?.detail || e.message || "Extraction failed. Check backend is running.");
@@ -67,7 +63,7 @@ export default function UploadPage({ onResult }) {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div style={{ maxWidth: 600, margin: "0 auto" }}>
       {showCamera && (
         <CameraCapture
           onCapture={handleCameraCapture}
@@ -77,91 +73,165 @@ export default function UploadPage({ onResult }) {
         />
       )}
 
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">IMDB AI Auto-Fill Pro</h1>
-        <p className="text-sm sm:text-base text-gray-500">Upload or photograph a product → AI fills all 13 IMDB fields instantly</p>
+      {/* Hero */}
+      <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+        <div
+          style={{
+            display: "inline-flex", alignItems: "center", gap: 6,
+            padding: "5px 14px", borderRadius: 99, marginBottom: 16,
+            background: "rgba(99,102,241,0.12)", color: "#a5b4fc",
+            border: "1px solid rgba(99,102,241,0.25)", fontSize: "0.75rem", fontWeight: 600,
+          }}
+        >
+          <Sparkles size={12} /> AI-Powered Extraction
+        </div>
+        <h1
+          className="gradient-text"
+          style={{ fontSize: "1.9rem", fontWeight: 800, marginBottom: 8, lineHeight: 1.2 }}
+        >
+          IMDB AI Auto-Fill Pro
+        </h1>
+        <p style={{ color: "#64748b", fontSize: "0.9rem" }}>
+          Upload a product image → AI fills all 13 IMDB fields in seconds
+        </p>
       </div>
 
       {/* Mode tabs */}
-      <div className="flex rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-        {MODES.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => switchMode(id)}
-            className={`flex-1 flex items-center justify-center gap-1 sm:gap-2 py-3 text-xs sm:text-sm font-medium transition-colors ${
-              mode === id ? "bg-blue-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            <Icon size={15} />
-            <span className="hidden xs:inline sm:inline">{label}</span>
-            <span className="xs:hidden sm:hidden">{label.split(" ")[0]}</span>
-          </button>
-        ))}
+      <div
+        style={{
+          display: "flex", borderRadius: 12, overflow: "hidden", marginBottom: "1.25rem",
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.08)",
+        }}
+      >
+        {MODES.map(({ id, label, icon: Icon }) => {
+          const active = mode === id;
+          return (
+            <button
+              key={id}
+              onClick={() => switchMode(id)}
+              style={{
+                flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+                gap: 6, padding: "11px 8px",
+                fontSize: "0.82rem", fontWeight: 600,
+                border: "none", cursor: "pointer", transition: "all 0.18s",
+                background: active ? "linear-gradient(135deg, #6366f1, #8b5cf6)" : "transparent",
+                color: active ? "#fff" : "#64748b",
+              }}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Camera mode controls */}
+      {/* Camera mode open button */}
       {mode === "camera" && (
-        <div className="space-y-3">
+        <div style={{ marginBottom: "1.25rem" }}>
           <button
             onClick={() => setShowCamera(true)}
-            className="btn-primary w-full flex items-center justify-center gap-2 py-4 text-base"
+            className="btn-primary"
+            style={{ width: "100%", justifyContent: "center", gap: 8, padding: "14px" }}
           >
-            <Camera size={20} /> Open Camera
+            <Camera size={19} /> Open Camera
           </button>
           {files.length > 0 && (
-            <p className="text-center text-sm text-gray-500">
-              {files.length} photo{files.length > 1 ? "s" : ""} captured — extract when ready or open camera for more
+            <p style={{ textAlign: "center", marginTop: 10, fontSize: "0.82rem", color: "#64748b" }}>
+              {files.length} photo{files.length > 1 ? "s" : ""} captured — extract when ready
             </p>
           )}
         </div>
       )}
 
-      {/* Dropzone — shown for single/multi modes */}
+      {/* Dropzone */}
       {mode !== "camera" && (
         <div
           {...getRootProps()}
-          className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center cursor-pointer transition-colors ${
-            isDragActive ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
-          }`}
+          style={{
+            border: `2px dashed ${isDragActive ? "#6366f1" : "rgba(255,255,255,0.12)"}`,
+            borderRadius: 14, padding: "2.5rem 1.5rem", textAlign: "center",
+            cursor: "pointer", transition: "all 0.2s", marginBottom: "1.25rem",
+            background: isDragActive ? "rgba(99,102,241,0.09)" : "rgba(255,255,255,0.025)",
+          }}
         >
           <input {...getInputProps()} />
-          <Upload size={32} className="mx-auto mb-3 text-gray-400 sm:w-10 sm:h-10" />
+          <div
+            style={{
+              width: 48, height: 48, borderRadius: 12, margin: "0 auto 12px",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              background: isDragActive ? "rgba(99,102,241,0.25)" : "rgba(255,255,255,0.07)",
+              border: `1px solid ${isDragActive ? "rgba(99,102,241,0.4)" : "rgba(255,255,255,0.1)"}`,
+            }}
+          >
+            <Upload size={22} color={isDragActive ? "#818cf8" : "#475569"} />
+          </div>
           {isDragActive ? (
-            <p className="text-blue-600 font-medium">Drop here…</p>
+            <p style={{ color: "#818cf8", fontWeight: 600 }}>Drop here…</p>
           ) : (
             <>
-              <p className="font-medium text-gray-700">
+              <p style={{ fontWeight: 600, color: "#94a3b8", marginBottom: 4 }}>
                 {mode === "multi" ? "Drop up to 6 images of the same product" : "Drop a product image here"}
               </p>
-              <p className="text-sm text-gray-400 mt-1">or click to browse · JPG, PNG, WEBP</p>
+              <p style={{ fontSize: "0.8rem", color: "#334155" }}>or click to browse · JPG, PNG, WEBP</p>
             </>
           )}
         </div>
       )}
 
-      {/* Multi-mode: also offer camera button */}
+      {/* Multi: camera shortcut */}
       {mode === "multi" && (
         <button
           onClick={() => setShowCamera(true)}
-          className="btn-secondary w-full flex items-center justify-center gap-2 text-sm py-2"
+          className="btn-secondary"
+          style={{ width: "100%", justifyContent: "center", gap: 7, marginBottom: "1.25rem", fontSize: "0.82rem" }}
         >
-          <Camera size={15} /> Add photo from camera
+          <Camera size={14} /> Add photo from camera
         </button>
       )}
 
       {/* Previews */}
       {files.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gap: 10, marginBottom: "1.25rem",
+          }}
+        >
           {files.map((f, i) => (
-            <div key={i} className="relative rounded-xl overflow-hidden border border-gray-200 aspect-square bg-gray-100 shadow-sm">
-              <img src={URL.createObjectURL(f)} alt="" className="w-full h-full object-cover" />
+            <div
+              key={i}
+              style={{
+                position: "relative", borderRadius: 12, overflow: "hidden",
+                aspectRatio: "1", background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.09)",
+              }}
+            >
+              <img
+                src={URL.createObjectURL(f)}
+                alt=""
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
               <button
                 onClick={() => removeFile(i)}
-                className="absolute top-1 right-1 bg-white/90 rounded-full p-0.5 shadow text-gray-600 hover:text-red-600"
+                style={{
+                  position: "absolute", top: 5, right: 5,
+                  background: "rgba(0,0,0,0.65)", backdropFilter: "blur(4px)",
+                  border: "none", borderRadius: "50%", padding: 4,
+                  cursor: "pointer", color: "#f1f5f9", display: "flex",
+                }}
               >
-                <X size={14} />
+                <X size={13} />
               </button>
-              <span className="absolute bottom-0 left-0 right-0 text-center text-[10px] bg-black/60 text-white py-0.5">
+              <span
+                style={{
+                  position: "absolute", bottom: 0, left: 0, right: 0,
+                  textAlign: "center", fontSize: "0.65rem",
+                  background: "rgba(0,0,0,0.65)", backdropFilter: "blur(4px)",
+                  color: "#cbd5e1", padding: "3px 0",
+                }}
+              >
                 {i === 0 ? "Front" : `View ${i + 1}`}
               </span>
             </div>
@@ -170,19 +240,28 @@ export default function UploadPage({ onResult }) {
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm">{error}</div>
+        <div
+          style={{
+            background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.25)",
+            borderRadius: 10, padding: "12px 16px", color: "#fb7185",
+            fontSize: "0.85rem", marginBottom: "1.25rem",
+          }}
+        >
+          {error}
+        </div>
       )}
 
       <button
         onClick={handleExtract}
         disabled={!files.length || loading}
-        className="btn-primary w-full flex items-center justify-center gap-2 text-base py-3 rounded-xl"
+        className="btn-primary"
+        style={{ width: "100%", justifyContent: "center", gap: 8, padding: "14px", fontSize: "0.95rem" }}
       >
         {loading ? (
           <>
-            <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+            <svg className="animate-spin" style={{ width: 18, height: 18 }} viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              <path opacity="0.75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
             </svg>
             Extracting with Gemini AI…
           </>

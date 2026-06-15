@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getProducts, updateProduct, deleteProduct, exportCatalog, downloadBlob } from "../services/api";
-import { Download, Trash2, Check, RefreshCw, Search } from "lucide-react";
+import { Download, Trash2, Check, RefreshCw, Search, Database } from "lucide-react";
 import ConfidenceBadge from "../components/ConfidenceBadge";
 
 export default function CatalogPage() {
@@ -48,114 +48,144 @@ export default function CatalogPage() {
     )
   );
 
-  const statusColor = (s) =>
+  const statusClass = (s) =>
     s === "approved" ? "badge-green" : s === "rejected" ? "badge-red" : "badge-yellow";
 
+  const th = {
+    padding: "10px 14px",
+    fontSize: "0.68rem", fontWeight: 700, color: "#475569",
+    textTransform: "uppercase", letterSpacing: "0.06em",
+    textAlign: "left", whiteSpace: "nowrap",
+    background: "rgba(255,255,255,0.03)",
+    borderBottom: "1px solid rgba(255,255,255,0.07)",
+  };
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      {/* Header */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: "1.5rem" }}>
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Product Catalog</h2>
-          <p className="text-sm text-gray-500">{products.length} records total</p>
+          <h2 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#f1f5f9", marginBottom: 2 }}>Product Catalog</h2>
+          <p style={{ fontSize: "0.82rem", color: "#475569" }}>{products.length} records total</p>
         </div>
-        <div className="flex gap-2 flex-wrap">
-          <button
-            onClick={load}
-            className="btn-secondary flex items-center gap-2 text-sm py-2"
-          >
-            <RefreshCw size={14} />
-            <span className="hidden sm:inline">Refresh</span>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button onClick={load} className="btn-secondary" style={{ gap: 6, fontSize: "0.82rem" }}>
+            <RefreshCw size={13} /> Refresh
           </button>
-          <button
-            onClick={() => handleExport("csv")}
-            disabled={exporting}
-            className="btn-secondary flex items-center gap-2 text-sm py-2"
-          >
-            <Download size={14} />
-            <span className="hidden sm:inline">Export </span>CSV
+          <button onClick={() => handleExport("csv")} disabled={exporting} className="btn-secondary" style={{ gap: 6, fontSize: "0.82rem" }}>
+            <Download size={13} /> CSV
           </button>
-          <button
-            onClick={() => handleExport("xlsx")}
-            disabled={exporting}
-            className="btn-primary flex items-center gap-2 text-sm py-2"
-          >
-            <Download size={14} />
-            <span className="hidden sm:inline">Export </span>Excel
+          <button onClick={() => handleExport("xlsx")} disabled={exporting} className="btn-primary" style={{ gap: 6, fontSize: "0.82rem" }}>
+            <Download size={13} /> Export Excel
           </button>
         </div>
       </div>
 
       {/* Search */}
-      <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+      <div style={{ position: "relative", marginBottom: "1.25rem" }}>
+        <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#334155" }} />
         <input
           type="text"
           placeholder="Search by name, brand, barcode…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="input-field pl-9"
+          className="input-field"
+          style={{ paddingLeft: 36 }}
         />
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-gray-400">Loading catalog…</div>
+        <div style={{ textAlign: "center", padding: "4rem 0", color: "#334155" }}>
+          <Database size={32} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+          <p>Loading catalog…</p>
+        </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
-          {products.length === 0 ? "No products yet — upload an image to get started." : "No results found."}
+        <div style={{ textAlign: "center", padding: "4rem 0", color: "#334155" }}>
+          <Database size={32} style={{ margin: "0 auto 12px", opacity: 0.3 }} />
+          <p>{products.length === 0 ? "No products yet — upload an image to get started." : "No results found."}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                {["Item Name", "Brand", "Barcode", "Weight", "Country", "Confidence", "Status", "Actions"].map((h) => (
-                  <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 max-w-xs">
-                    <div className="font-medium text-gray-900 truncate">{p.item_name || "—"}</div>
-                    <div className="text-xs text-gray-400">{p.manufacturer || ""}</div>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">{p.brand || "—"}</td>
-                  <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{p.barcode || "—"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{p.weight || "—"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{p.country || "—"}</td>
-                  <td className="px-4 py-3">
-                    <ConfidenceBadge score={p.confidence_score} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={statusColor(p.status)}>{p.status}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      {p.status !== "approved" && (
-                        <button
-                          onClick={() => setStatus(p.id, "approved")}
-                          title="Approve"
-                          className="p-2 rounded text-green-600 hover:bg-green-50"
-                        >
-                          <Check size={15} />
-                        </button>
-                      )}
-                      <button
-                        onClick={() => remove(p.id)}
-                        title="Delete"
-                        className="p-2 rounded text-red-500 hover:bg-red-50"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
+        <div
+          style={{
+            borderRadius: 14, overflow: "hidden",
+            border: "1px solid rgba(255,255,255,0.07)",
+            background: "rgba(255,255,255,0.02)",
+          }}
+        >
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.83rem" }}>
+              <thead>
+                <tr>
+                  {["Item Name", "Brand", "Barcode", "Weight", "Country", "Confidence", "Status", "Actions"].map((h) => (
+                    <th key={h} style={th}>{h}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((p, idx) => (
+                  <tr
+                    key={p.id}
+                    style={{
+                      borderBottom: "1px solid rgba(255,255,255,0.04)",
+                      background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.015)",
+                      transition: "background 0.15s",
+                    }}
+                    onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.015)"; }}
+                  >
+                    <td style={{ padding: "11px 14px", maxWidth: 220 }}>
+                      <div style={{ fontWeight: 600, color: "#e2e8f0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {p.item_name || "—"}
+                      </div>
+                      <div style={{ fontSize: "0.72rem", color: "#334155", marginTop: 1 }}>{p.manufacturer || ""}</div>
+                    </td>
+                    <td style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "#94a3b8" }}>{p.brand || "—"}</td>
+                    <td style={{ padding: "11px 14px", fontFamily: "monospace", fontSize: "0.75rem", whiteSpace: "nowrap", color: "#64748b" }}>{p.barcode || "—"}</td>
+                    <td style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "#94a3b8" }}>{p.weight || "—"}</td>
+                    <td style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "#94a3b8" }}>{p.country || "—"}</td>
+                    <td style={{ padding: "11px 14px" }}>
+                      <ConfidenceBadge score={p.confidence_score} />
+                    </td>
+                    <td style={{ padding: "11px 14px" }}>
+                      <span className={statusClass(p.status)}>{p.status}</span>
+                    </td>
+                    <td style={{ padding: "11px 14px" }}>
+                      <div style={{ display: "flex", gap: 4 }}>
+                        {p.status !== "approved" && (
+                          <button
+                            onClick={() => setStatus(p.id, "approved")}
+                            title="Approve"
+                            style={{
+                              padding: "5px 7px", borderRadius: 7, border: "none", cursor: "pointer",
+                              background: "rgba(16,185,129,0.12)", color: "#34d399",
+                              transition: "all 0.15s", display: "flex",
+                            }}
+                            onMouseEnter={e => { e.currentTarget.style.background = "rgba(16,185,129,0.25)"; }}
+                            onMouseLeave={e => { e.currentTarget.style.background = "rgba(16,185,129,0.12)"; }}
+                          >
+                            <Check size={14} />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => remove(p.id)}
+                          title="Delete"
+                          style={{
+                            padding: "5px 7px", borderRadius: 7, border: "none", cursor: "pointer",
+                            background: "rgba(244,63,94,0.1)", color: "#fb7185",
+                            transition: "all 0.15s", display: "flex",
+                          }}
+                          onMouseEnter={e => { e.currentTarget.style.background = "rgba(244,63,94,0.22)"; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = "rgba(244,63,94,0.1)"; }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

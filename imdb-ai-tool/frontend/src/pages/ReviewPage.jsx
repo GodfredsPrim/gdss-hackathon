@@ -20,9 +20,7 @@ const FIELDS = [
 
 function mapExtractionToForm(extraction) {
   const map = {};
-  FIELDS.forEach(({ key, apiKey }) => {
-    map[key] = extraction?.[apiKey] || "";
-  });
+  FIELDS.forEach(({ key, apiKey }) => { map[key] = extraction?.[apiKey] || ""; });
   map.confidence_score = extraction?.confidence_score || 0;
   map.field_confidence = extraction?.field_confidence || {};
   return map;
@@ -43,12 +41,8 @@ export default function ReviewPage({ extraction, onSaved, onReset }) {
     try {
       const payload = { ...form, status: newStatus };
       let res;
-      if (savedId) {
-        res = await updateProduct(savedId, payload);
-      } else {
-        res = await createProduct(payload);
-        setSavedId(res.data.id);
-      }
+      if (savedId) res = await updateProduct(savedId, payload);
+      else { res = await createProduct(payload); setSavedId(res.data.id); }
       setStatus(newStatus);
       onSaved(res.data);
     } catch (e) {
@@ -58,41 +52,63 @@ export default function ReviewPage({ extraction, onSaved, onReset }) {
     }
   };
 
+  const statusBadge =
+    status === "approved" ? "badge-green" :
+    status === "rejected" ? "badge-red" : "badge-yellow";
+
+  const statusLabel =
+    status === "approved" ? "Approved" :
+    status === "rejected" ? "Rejected" : "Pending Review";
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900">Review & Edit</h2>
-        <button onClick={onReset} className="btn-secondary flex items-center gap-2 text-sm py-2">
-          <RefreshCw size={14} /> New Upload
+    <div style={{ maxWidth: 760, margin: "0 auto" }}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+        <h2 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#f1f5f9" }}>Review & Edit</h2>
+        <button onClick={onReset} className="btn-secondary" style={{ gap: 6, fontSize: "0.82rem" }}>
+          <RefreshCw size={13} /> New Upload
         </button>
       </div>
 
-      {/* Status badge */}
-      <div className="flex items-center gap-3">
-        <span className="text-sm text-gray-500">Status:</span>
-        {status === "pending" && <span className="badge-yellow">Pending Review</span>}
-        {status === "approved" && <span className="badge-green">Approved</span>}
-        {status === "rejected" && <span className="badge-red">Rejected</span>}
-        <span className="ml-auto text-xs text-gray-400">
-          Confidence: <strong>{form.confidence_score}%</strong>
+      {/* Status + confidence */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: "1.25rem" }}>
+        <span style={{ fontSize: "0.82rem", color: "#475569" }}>Status:</span>
+        <span className={statusBadge}>{statusLabel}</span>
+        <span style={{ marginLeft: "auto", fontSize: "0.78rem", color: "#475569" }}>
+          Confidence: <strong style={{ color: "#a5b4fc" }}>{form.confidence_score}%</strong>
         </span>
       </div>
 
-      {/* Editable form */}
-      <div className="card space-y-4">
-        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide border-b pb-2">
+      {/* Form */}
+      <div className="card" style={{ marginBottom: "1.25rem" }}>
+        <p
+          style={{
+            fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.07em", color: "#475569",
+            textTransform: "uppercase", marginBottom: "1.25rem",
+            paddingBottom: 10, borderBottom: "1px solid rgba(255,255,255,0.06)",
+          }}
+        >
           13 IMDB Fields — Edit as needed
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
           {FIELDS.map(({ key, label, wide }) => (
-            <div key={key} className={wide ? "sm:col-span-2" : ""}>
-              <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">{label}</label>
+            <div key={key} style={wide ? { gridColumn: "1 / -1" } : {}}>
+              <label
+                style={{
+                  display: "block", fontSize: "0.68rem", fontWeight: 700,
+                  color: "#475569", textTransform: "uppercase", letterSpacing: "0.05em",
+                  marginBottom: 5,
+                }}
+              >
+                {label}
+              </label>
               {wide ? (
                 <textarea
                   rows={2}
                   value={form[key]}
                   onChange={(e) => handleChange(key, e.target.value)}
-                  className="input-field resize-none"
+                  className="input-field"
+                  style={{ resize: "none" }}
                 />
               ) : (
                 <input
@@ -108,42 +124,61 @@ export default function ReviewPage({ extraction, onSaved, onReset }) {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-700 text-sm">{error}</div>
+        <div
+          style={{
+            background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.25)",
+            borderRadius: 10, padding: "10px 14px", color: "#fb7185",
+            fontSize: "0.83rem", marginBottom: "1.25rem",
+          }}
+        >
+          {error}
+        </div>
       )}
 
-      {/* Action buttons */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-3">
+      {/* Actions */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         <button
           onClick={() => handleSave("approved")}
           disabled={saving}
-          className="btn-success flex items-center justify-center gap-2 col-span-2 sm:col-span-1"
+          className="btn-success"
+          style={{ gap: 6 }}
         >
-          <Check size={16} /> Approve & Save
+          <Check size={15} /> Approve & Save
         </button>
         <button
           onClick={() => handleSave("rejected")}
           disabled={saving}
-          className="btn-danger flex items-center justify-center gap-2"
+          className="btn-danger"
+          style={{ gap: 6 }}
         >
-          <X size={16} /> Reject
+          <X size={15} /> Reject
         </button>
         <button
           onClick={() => handleSave("pending")}
           disabled={saving}
-          className="btn-secondary flex items-center justify-center gap-2"
+          className="btn-secondary"
+          style={{ gap: 6 }}
         >
-          <Save size={16} /> Save as Pending
+          <Save size={15} /> Save as Pending
         </button>
         <button
           onClick={() => onSaved(null)}
-          className="btn-secondary flex items-center justify-center gap-2 sm:ml-auto"
+          className="btn-secondary"
+          style={{ gap: 6, marginLeft: "auto" }}
         >
-          <Download size={16} /> Go to Export
+          <Download size={15} /> Go to Export
         </button>
       </div>
 
       {savedId && status === "approved" && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-800 text-sm text-center">
+        <div
+          style={{
+            marginTop: "1.25rem",
+            background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)",
+            borderRadius: 10, padding: "12px 16px", color: "#34d399",
+            fontSize: "0.83rem", textAlign: "center",
+          }}
+        >
           Product saved to catalog (ID #{savedId}) — go to Export to download the full IMDB file.
         </div>
       )}

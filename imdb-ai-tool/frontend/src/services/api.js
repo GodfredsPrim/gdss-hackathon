@@ -35,6 +35,7 @@ export const exportBatch = (format) =>
 
 export const getMetrics = () => api.get("/api/metrics");
 export const getScore = () => api.get("/api/score");
+export const chatWithAI = (data) => api.post("/api/chat", data);
 
 export const downloadBlob = (blob, filename) => {
   const url = URL.createObjectURL(blob);

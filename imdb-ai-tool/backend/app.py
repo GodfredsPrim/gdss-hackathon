@@ -16,6 +16,7 @@ from routes.export import router as export_router
 from routes.batch import router as batch_router
 from routes.metrics import router as metrics_router
 from routes.score import router as score_router
+from routes.chat import router as chat_router
 
 app = FastAPI(
     title="IMDB AI Auto-Fill Pro",
@@ -23,7 +24,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
-origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -43,6 +44,7 @@ app.include_router(export_router)
 app.include_router(batch_router)
 app.include_router(metrics_router)
 app.include_router(score_router)
+app.include_router(chat_router)
 
 @app.get("/health")
 def health():

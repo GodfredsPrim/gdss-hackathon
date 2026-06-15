@@ -5,8 +5,14 @@ export default function DuplicateAlert({ report }) {
 
   if (!report.has_duplicates) {
     return (
-      <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-3 text-green-800 text-sm">
-        <CheckCircle size={16} />
+      <div
+        style={{
+          display: "flex", alignItems: "center", gap: 9,
+          background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)",
+          borderRadius: 10, padding: "10px 14px", color: "#34d399", fontSize: "0.83rem",
+        }}
+      >
+        <CheckCircle size={15} style={{ flexShrink: 0 }} />
         <span>{report.recommendation}</span>
       </div>
     );
@@ -15,40 +21,52 @@ export default function DuplicateAlert({ report }) {
   const topMatch = report.matches?.[0];
 
   return (
-    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 space-y-3">
-      <div className="flex items-center gap-2 text-yellow-800 font-semibold text-sm">
-        <AlertTriangle size={16} />
+    <div
+      style={{
+        background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.22)",
+        borderRadius: 12, padding: "14px",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#fbbf24", fontWeight: 700, fontSize: "0.85rem", marginBottom: 12 }}>
+        <AlertTriangle size={15} style={{ flexShrink: 0 }} />
         {report.recommendation}
       </div>
 
       {topMatch && (
-        <div className="bg-white rounded-lg border border-yellow-200 p-3 text-xs space-y-1">
-          <div className="font-semibold text-gray-700 mb-1">Best match ({topMatch.similarity}% similar):</div>
-          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-1">
-            <span className="text-gray-500">Item:</span>
-            <span className="font-medium">{topMatch.item_name || "—"}</span>
-            <span className="text-gray-500">Brand:</span>
-            <span>{topMatch.brand || "—"}</span>
-            <span className="text-gray-500">Barcode:</span>
-            <span>{topMatch.barcode || "—"}</span>
-            <span className="text-gray-500">Weight:</span>
-            <span>{topMatch.weight || "—"}</span>
+        <div
+          style={{
+            background: "rgba(255,255,255,0.04)", border: "1px solid rgba(245,158,11,0.15)",
+            borderRadius: 9, padding: "12px",
+          }}
+        >
+          <div style={{ fontWeight: 700, color: "#94a3b8", marginBottom: 8, fontSize: "0.78rem" }}>
+            Best match ({topMatch.similarity}% similar):
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "4px 8px", fontSize: "0.78rem", marginBottom: 10 }}>
+            <span style={{ color: "#334155" }}>Item:</span>
+            <span style={{ color: "#e2e8f0", fontWeight: 600 }}>{topMatch.item_name || "—"}</span>
+            <span style={{ color: "#334155" }}>Brand:</span>
+            <span style={{ color: "#94a3b8" }}>{topMatch.brand || "—"}</span>
+            <span style={{ color: "#334155" }}>Barcode:</span>
+            <span style={{ color: "#94a3b8", fontFamily: "monospace" }}>{topMatch.barcode || "—"}</span>
+            <span style={{ color: "#334155" }}>Weight:</span>
+            <span style={{ color: "#94a3b8" }}>{topMatch.weight || "—"}</span>
           </div>
 
-          <div className="pt-2 border-t border-gray-100 space-y-1">
+          <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 5 }}>
             {Object.entries(topMatch.field_scores || {}).map(([field, score]) => (
-              <div key={field} className="flex items-center gap-2">
-                <span className="text-gray-400 w-20 sm:w-24 shrink-0 truncate">{field}</span>
-                <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div key={field} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.73rem" }}>
+                <span style={{ width: 88, flexShrink: 0, color: "#334155", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{field}</span>
+                <div style={{ flex: 1, height: 4, background: "rgba(255,255,255,0.07)", borderRadius: 3, overflow: "hidden" }}>
                   <div
-                    className="h-full rounded-full"
                     style={{
+                      height: "100%", borderRadius: 3,
                       width: `${score}%`,
-                      backgroundColor: score >= 90 ? "#16a34a" : score >= 70 ? "#ca8a04" : "#dc2626",
+                      background: score >= 90 ? "#10b981" : score >= 70 ? "#f59e0b" : "#f43f5e",
                     }}
                   />
                 </div>
-                <span className="w-8 text-right font-medium">{Math.round(score)}%</span>
+                <span style={{ width: 32, textAlign: "right", fontWeight: 600, color: "#64748b" }}>{Math.round(score)}%</span>
               </div>
             ))}
           </div>

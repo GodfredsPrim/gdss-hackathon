@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Upload, Database, LayoutDashboard, ChevronRight } from "lucide-react";
+import { Upload, Database, LayoutDashboard, ChevronRight, Zap } from "lucide-react";
 import UploadPage from "./pages/UploadPage";
 import ExtractionPage from "./pages/ExtractionPage";
 import ReviewPage from "./pages/ReviewPage";
 import CatalogPage from "./pages/CatalogPage";
 import DashboardPage from "./pages/DashboardPage";
+import AIChatAssistant from "./components/AIChatAssistant";
 
 const NAV = [
   { id: "upload", label: "Upload", icon: Upload },
@@ -47,49 +48,125 @@ export default function App() {
   const stepIndex = STEPS.indexOf(step);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="bg-blue-600 text-white rounded-lg p-1.5 shrink-0">
-              <Database size={18} />
+    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
+      {/* ── Header ── */}
+      <header
+        style={{
+          position: "sticky", top: 0, zIndex: 40,
+          background: "rgba(7,11,26,0.85)",
+          borderBottom: "1px solid var(--border)",
+          backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "1200px", margin: "0 auto",
+            padding: "0 1rem", height: "60px",
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+          }}
+        >
+          {/* Logo */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div style={{ position: "relative" }}>
+              <div
+                style={{
+                  width: 34, height: 34, borderRadius: 9,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
+                  boxShadow: "0 0 18px rgba(99,102,241,0.55)",
+                }}
+              >
+                <Zap size={17} color="#fff" />
+              </div>
             </div>
-            <div className="min-w-0">
-              <span className="font-bold text-gray-900 text-sm sm:text-lg leading-tight block truncate">
-                <span className="hidden sm:inline">IMDB AI Auto-Fill Pro</span>
-                <span className="sm:hidden">IMDB AI</span>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "#f1f5f9", lineHeight: 1.2 }}>
+                <span className="hidden-xs">IMDB AI Auto-Fill Pro</span>
+                <span className="show-xs" style={{ display: "none" }}>IMDB AI</span>
+              </div>
+              <span
+                style={{
+                  fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.04em",
+                  padding: "1px 7px", borderRadius: 99,
+                  background: "rgba(99,102,241,0.18)", color: "#a5b4fc",
+                  border: "1px solid rgba(99,102,241,0.3)",
+                }}
+              >
+                GDSS 2026
               </span>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-blue-100 text-blue-800">GDSS 2026</span>
             </div>
           </div>
-          <nav className="flex gap-0.5 sm:gap-1 shrink-0">
-            {NAV.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                onClick={() => { setTab(id); if (id === "upload") resetFlow(); }}
-                className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
-                  tab === id ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                <Icon size={15} />
-                <span className="hidden xs:inline sm:inline">{label}</span>
-              </button>
-            ))}
+
+          {/* Nav */}
+          <nav style={{ display: "flex", gap: 4 }}>
+            {NAV.map(({ id, label, icon: Icon }) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => { setTab(id); if (id === "upload") resetFlow(); }}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 6,
+                    padding: "6px 14px", borderRadius: "10px",
+                    fontSize: "0.82rem", fontWeight: 600,
+                    transition: "all 0.18s",
+                    cursor: "pointer", border: "none",
+                    background: active ? "rgba(99,102,241,0.22)" : "transparent",
+                    color: active ? "#a5b4fc" : "#94a3b8",
+                    boxShadow: active ? "inset 0 0 0 1px rgba(99,102,241,0.35)" : "none",
+                  }}
+                  onMouseEnter={e => { if (!active) { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.color = "#e2e8f0"; } }}
+                  onMouseLeave={e => { if (!active) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#94a3b8"; } }}
+                >
+                  <Icon size={15} />
+                  <span style={{ display: "none" }} className="sm-label">{label}</span>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-8 pb-16">
+      {/* ── Main ── */}
+      <main style={{ maxWidth: "1200px", margin: "0 auto", padding: "2rem 1rem 6rem" }}>
         {tab === "upload" && (
           <>
-            <div className="flex items-center gap-1.5 text-sm text-gray-400 mb-6">
+            {/* Step breadcrumb */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "2rem" }}>
               {["Upload", "Extraction", "Review"].map((s, i) => (
-                <span key={s} className="flex items-center gap-1.5">
-                  <span className={i <= stepIndex ? "text-blue-600 font-semibold" : ""}>{s}</span>
-                  {i < 2 && <ChevronRight size={14} />}
+                <span key={s} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span
+                      style={{
+                        width: 22, height: 22, borderRadius: "50%",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        fontSize: "0.65rem", fontWeight: 700,
+                        background: i < stepIndex ? "linear-gradient(135deg,#6366f1,#8b5cf6)"
+                          : i === stepIndex ? "linear-gradient(135deg,#6366f1,#8b5cf6)"
+                          : "rgba(255,255,255,0.07)",
+                        color: i <= stepIndex ? "#fff" : "#475569",
+                        border: i <= stepIndex ? "none" : "1px solid rgba(255,255,255,0.1)",
+                        boxShadow: i === stepIndex ? "0 0 10px rgba(99,102,241,0.5)" : "none",
+                      }}
+                    >
+                      {i < stepIndex ? "✓" : i + 1}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.8rem", fontWeight: i <= stepIndex ? 600 : 400,
+                        color: i <= stepIndex ? "#a5b4fc" : "#334155",
+                      }}
+                    >
+                      {s}
+                    </span>
+                  </span>
+                  {i < 2 && <ChevronRight size={14} color="#1e293b" />}
                 </span>
               ))}
             </div>
+
             {step === "upload" && <UploadPage onResult={handleExtracted} />}
             {step === "extraction" && (
               <ExtractionPage
@@ -111,6 +188,9 @@ export default function App() {
         {tab === "catalog" && <CatalogPage />}
         {tab === "dashboard" && <DashboardPage />}
       </main>
+
+      {/* ── AI Chat ── */}
+      <AIChatAssistant currentTab={tab} />
     </div>
   );
 }

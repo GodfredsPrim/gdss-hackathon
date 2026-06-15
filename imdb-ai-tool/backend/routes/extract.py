@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from typing import Annotated
 
 from database.models import get_db, Product
-from ai.gemini_extractor import extract_from_image, extract_from_multiple_images
+from ai.gemini_extractor import extract_from_image, extract_from_multiple_images, QuotaExceededError
 from ai.validator import validate_product
 from ai.duplicate_checker import find_duplicates, format_duplicate_report
 
@@ -29,7 +29,10 @@ async def extract_single(
     if len(image_bytes) > MAX_SIZE:
         raise HTTPException(400, "File too large (max 20 MB)")
 
-    result = await extract_from_image(image_bytes)
+    try:
+        result = await extract_from_image(image_bytes)
+    except QuotaExceededError as e:
+        raise HTTPException(429, str(e))
     validation = validate_product(result)
 
     existing = db.query(Product).all()
@@ -62,7 +65,10 @@ async def extract_multi(
             raise HTTPException(400, f"File {f.filename} too large (max 20 MB)")
         images_data.append((data, f.filename or "image"))
 
-    result = await extract_from_multiple_images(images_data)
+    try:
+        result = await extract_from_multiple_images(images_data)
+    except QuotaExceededError as e:
+        raise HTTPException(429, str(e))
     validation = validate_product(result)
 
     existing = db.query(Product).all()

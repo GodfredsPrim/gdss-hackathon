@@ -7,24 +7,44 @@ export default function ValidationPanel({ validation }) {
 
   if (errors.length === 0 && warnings.length === 0) {
     return (
-      <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg p-3 text-green-800 text-sm">
-        <CheckCircle size={16} />
+      <div
+        style={{
+          display: "flex", alignItems: "center", gap: 9,
+          background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)",
+          borderRadius: 10, padding: "10px 14px", color: "#34d399", fontSize: "0.83rem",
+        }}
+      >
+        <CheckCircle size={15} style={{ flexShrink: 0 }} />
         <span>All fields valid — validation score {validation_score}/100</span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-2">
+    <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
       {errors.map((e, i) => (
-        <div key={i} className="flex items-start gap-2 bg-red-50 border border-red-200 rounded-lg p-3 text-red-700 text-sm">
-          <AlertCircle size={14} className="mt-0.5 shrink-0" />
+        <div
+          key={i}
+          style={{
+            display: "flex", alignItems: "flex-start", gap: 9,
+            background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.22)",
+            borderRadius: 10, padding: "10px 14px", color: "#fb7185", fontSize: "0.83rem",
+          }}
+        >
+          <AlertCircle size={14} style={{ marginTop: 1, flexShrink: 0 }} />
           <span>{e}</span>
         </div>
       ))}
       {warnings.map((w, i) => (
-        <div key={i} className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-yellow-700 text-sm">
-          <Info size={14} className="mt-0.5 shrink-0" />
+        <div
+          key={i}
+          style={{
+            display: "flex", alignItems: "flex-start", gap: 9,
+            background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.22)",
+            borderRadius: 10, padding: "10px 14px", color: "#fbbf24", fontSize: "0.83rem",
+          }}
+        >
+          <Info size={14} style={{ marginTop: 1, flexShrink: 0 }} />
           <span>{w}</span>
         </div>
       ))}

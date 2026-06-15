@@ -139,7 +139,10 @@ def normalize_sparse_field(value: str, field: str) -> str:
 
 
 def normalize_all(data: dict) -> dict:
-    """Apply all normalizers to an extraction result dict."""
+    """Apply all normalizers to an extraction result dict.
+    Pass-through keys (ocr_text, corrections, raw_response, multi_image, etc.)
+    are preserved as-is via the dict() copy.
+    """
     out = dict(data)
     out["BARCODE"] = normalize_barcode(data.get("BARCODE", ""))
     out["WEIGHT"] = normalize_weight(data.get("WEIGHT", ""))
